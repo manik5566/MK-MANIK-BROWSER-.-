@@ -1,0 +1,535 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare MK VIP MANIK BROWSER Project
+        shell: bash
+        run: |
+          if [ ! -f "app/build.gradle.kts" ]; then
+            echo "Detected missing app/ folder structure - generating complete Android project automatically..."
+            mkdir -p app/src/main/java/com/mkvip/manikbrowser app/src/main/res/layout app/src/main/res/values
+
+            cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MK VIP MANIK BROWSER"
+          include(":app")
+          EOF
+
+            cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+            cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+            cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.mkvip.manikbrowser"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.mkvip.manikbrowser"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures {
+                  viewBinding = true
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+              implementation("androidx.webkit:webkit:1.12.1")
+          }
+          EOF
+
+            cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <application
+                  android:allowBackup="true"
+                  android:hardwareAccelerated="true"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.MKVipManikBrowser"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+            cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">MK VIP MANIK BROWSER</string>
+          </resources>
+          EOF
+
+            cat << 'EOF' > app/src/main/res/values/colors.xml
+          <resources>
+              <color name="bg">#050F19</color>
+              <color name="surface">#071522</color>
+              <color name="border">#1E3A52</color>
+              <color name="cyan">#22D3EE</color>
+              <color name="violet">#A78BFA</color>
+              <color name="emerald">#34D399</color>
+              <color name="amber">#FBBF24</color>
+              <color name="white">#F8FAFC</color>
+              <color name="muted">#94A3B8</color>
+              <color name="green">#059669</color>
+              <color name="red">#E11D48</color>
+          </resources>
+          EOF
+
+            cat << 'EOF' > app/src/main/res/values/themes.xml
+          <resources>
+              <style name="Theme.MKVipManikBrowser" parent="Theme.Material3.Dark.NoActionBar">
+                  <item name="colorPrimary">@color/cyan</item>
+                  <item name="android:windowBackground">@color/bg</item>
+                  <item name="android:statusBarColor">@color/bg</item>
+                  <item name="android:navigationBarColor">@color/bg</item>
+              </style>
+          </resources>
+          EOF
+
+            cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/rootLayout"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="@color/bg">
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="52dp"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:paddingHorizontal="10dp"
+                  android:background="@color/surface">
+                  <LinearLayout
+                      android:id="@+id/urlHeaderTrigger"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="center_horizontal"
+                      android:orientation="vertical">
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="MK VIP MANIK BROWSER"
+                          android:textColor="@color/white"
+                          android:textSize="16sp"
+                          android:textStyle="bold" />
+                      <TextView
+                          android:id="@+id/activeSubtitle"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="4 isolated WebView profiles active"
+                          android:textColor="@color/cyan"
+                          android:textSize="10.5sp" />
+                  </LinearLayout>
+                  <Button
+                      android:id="@+id/btnToggleGrid"
+                      style="?attr/borderlessButtonStyle"
+                      android:layout_width="38dp"
+                      android:layout_height="38dp"
+                      android:minWidth="0dp"
+                      android:padding="0dp"
+                      android:text="⛶"
+                      android:textColor="@color/cyan"
+                      android:textSize="18sp" />
+              </LinearLayout>
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:orientation="vertical"
+                  android:padding="4dp">
+                  <LinearLayout
+                      android:id="@+id/rowTop"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1"
+                      android:orientation="horizontal"
+                      android:layout_marginBottom="4dp">
+                      <LinearLayout
+                          android:id="@+id/slotContainer1"
+                          android:layout_width="0dp"
+                          android:layout_height="match_parent"
+                          android:layout_weight="1"
+                          android:layout_marginEnd="2dp"
+                          android:orientation="vertical"
+                          android:padding="2dp"
+                          android:background="@color/cyan">
+                          <LinearLayout android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical" android:paddingHorizontal="6dp" android:background="#081523">
+                              <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="1 ACCOUNT 1" android:textColor="@color/cyan" android:textSize="10sp" android:textStyle="bold" />
+                              <TextView android:id="@+id/btnLogin1" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingHorizontal="5dp" android:text="Login" android:textColor="@color/white" android:textSize="9.5sp" />
+                              <TextView android:id="@+id/btnReload1" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textColor="@color/muted" android:textSize="13sp" />
+                          </LinearLayout>
+                          <WebView android:id="@+id/webView1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                      </LinearLayout>
+                      <LinearLayout
+                          android:id="@+id/slotContainer2"
+                          android:layout_width="0dp"
+                          android:layout_height="match_parent"
+                          android:layout_weight="1"
+                          android:layout_marginStart="2dp"
+                          android:orientation="vertical"
+                          android:padding="2dp"
+                          android:background="@color/border">
+                          <LinearLayout android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical" android:paddingHorizontal="6dp" android:background="#081523">
+                              <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="2 ACCOUNT 2" android:textColor="@color/violet" android:textSize="10sp" android:textStyle="bold" />
+                              <TextView android:id="@+id/btnLogin2" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingHorizontal="5dp" android:text="Login" android:textColor="@color/white" android:textSize="9.5sp" />
+                              <TextView android:id="@+id/btnReload2" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textColor="@color/muted" android:textSize="13sp" />
+                          </LinearLayout>
+                          <WebView android:id="@+id/webView2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                      </LinearLayout>
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/rowBottom"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1"
+                      android:orientation="horizontal">
+                      <LinearLayout
+                          android:id="@+id/slotContainer3"
+                          android:layout_width="0dp"
+                          android:layout_height="match_parent"
+                          android:layout_weight="1"
+                          android:layout_marginEnd="2dp"
+                          android:orientation="vertical"
+                          android:padding="2dp"
+                          android:background="@color/border">
+                          <LinearLayout android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical" android:paddingHorizontal="6dp" android:background="#081523">
+                              <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="3 ACCOUNT 3" android:textColor="@color/emerald" android:textSize="10sp" android:textStyle="bold" />
+                              <TextView android:id="@+id/btnLogin3" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingHorizontal="5dp" android:text="Login" android:textColor="@color/white" android:textSize="9.5sp" />
+                              <TextView android:id="@+id/btnReload3" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textColor="@color/muted" android:textSize="13sp" />
+                          </LinearLayout>
+                          <WebView android:id="@+id/webView3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                      </LinearLayout>
+                      <LinearLayout
+                          android:id="@+id/slotContainer4"
+                          android:layout_width="0dp"
+                          android:layout_height="match_parent"
+                          android:layout_weight="1"
+                          android:layout_marginStart="2dp"
+                          android:orientation="vertical"
+                          android:padding="2dp"
+                          android:background="@color/border">
+                          <LinearLayout android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical" android:paddingHorizontal="6dp" android:background="#081523">
+                              <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="4 ACCOUNT 4" android:textColor="@color/amber" android:textSize="10sp" android:textStyle="bold" />
+                              <TextView android:id="@+id/btnLogin4" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingHorizontal="5dp" android:text="Login" android:textColor="@color/white" android:textSize="9.5sp" />
+                              <TextView android:id="@+id/btnReload4" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textColor="@color/muted" android:textSize="13sp" />
+                          </LinearLayout>
+                          <WebView android:id="@+id/webView4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                      </LinearLayout>
+                  </LinearLayout>
+              </LinearLayout>
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="6dp"
+                  android:paddingVertical="6dp"
+                  android:background="@color/surface">
+                  <Button android:id="@+id/btnAllCall" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1.1" android:layout_marginEnd="3dp" android:paddingHorizontal="2dp" android:text="All Call" android:textAllCaps="false" android:textStyle="bold" android:textSize="11sp" android:backgroundTint="@color/cyan" android:textColor="#050F19" />
+                  <Button android:id="@+id/btnPickUp" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingHorizontal="2dp" android:text="Pick Up" android:textAllCaps="false" android:textSize="11sp" android:backgroundTint="@color/green" android:textColor="@color/white" />
+                  <Button android:id="@+id/btnEndActive" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="0.95" android:layout_marginHorizontal="2dp" android:paddingHorizontal="2dp" android:text="End #1" android:textAllCaps="false" android:textSize="11sp" android:backgroundTint="#321F3B" android:textColor="@color/white" />
+                  <Button android:id="@+id/btnEndAll" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="0.95" android:layout_marginHorizontal="2dp" android:paddingHorizontal="2dp" android:text="End All" android:textAllCaps="false" android:textSize="11sp" android:backgroundTint="@color/red" android:textColor="@color/white" />
+                  <Button android:id="@+id/btnMic" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="0.82" android:layout_marginStart="3dp" android:paddingHorizontal="2dp" android:text="Mic ON" android:textAllCaps="false" android:textSize="10.5sp" android:backgroundTint="#0D3648" android:textColor="@color/cyan" />
+              </LinearLayout>
+          </LinearLayout>
+          EOF
+
+            cat << 'EOF' > app/src/main/java/com/mkvip/manikbrowser/MainActivity.kt
+          package com.mkvip.manikbrowser
+
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.content.Context
+          import android.content.pm.PackageManager
+          import android.media.AudioManager
+          import android.net.Uri
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.View
+          import android.view.WindowManager
+          import android.webkit.CookieManager
+          import android.webkit.PermissionRequest
+          import android.webkit.WebChromeClient
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.Toast
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AlertDialog
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.ContextCompat
+          import androidx.core.view.ViewCompat
+          import androidx.core.view.WindowInsetsCompat
+          import androidx.webkit.ProfileStore
+          import androidx.webkit.WebViewCompat
+          import androidx.webkit.WebViewFeature
+          import com.mkvip.manikbrowser.databinding.ActivityMainBinding
+
+          class MainActivity : AppCompatActivity() {
+              private lateinit var binding: ActivityMainBinding
+              private lateinit var webViews: List<WebView>
+              private lateinit var containers: List<LinearLayout>
+              private lateinit var slotColors: List<Int>
+              private var activeIndex = 0
+              private var isMaximized = false
+              private var micMuted = false
+              private val mainHandler = Handler(Looper.getMainLooper())
+              private val loginUrl = "https://www.messenger.com/login/"
+
+              private val permLauncher = registerForActivityResult(
+                  ActivityResultContracts.RequestMultiplePermissions()
+              ) { }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                  binding = ActivityMainBinding.inflate(layoutInflater)
+                  setContentView(binding.root)
+
+                  ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { v, insets ->
+                      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                      insets
+                  }
+
+                  webViews = listOf(binding.webView1, binding.webView2, binding.webView3, binding.webView4)
+                  containers = listOf(binding.slotContainer1, binding.slotContainer2, binding.slotContainer3, binding.slotContainer4)
+                  slotColors = listOf(
+                      ContextCompat.getColor(this, R.color.cyan),
+                      ContextCompat.getColor(this, R.color.violet),
+                      ContextCompat.getColor(this, R.color.emerald),
+                      ContextCompat.getColor(this, R.color.amber)
+                  )
+
+                  permLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
+                  configureAudio()
+                  setupWebViews()
+                  setupControls()
+                  updateUi()
+              }
+
+              private fun configureAudio() {
+                  try {
+                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      am.mode = AudioManager.MODE_IN_COMMUNICATION
+                      am.isSpeakerphoneOn = true
+                      am.isMicrophoneMute = false
+                  } catch (_: Throwable) {}
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun setupWebViews() {
+                  val multi = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+                  webViews.forEachIndexed { idx, wv ->
+                      if (multi) {
+                          try {
+                              val p = ProfileStore.getInstance().getOrCreateProfile("mk_vip_slot_${idx + 1}")
+                              WebViewCompat.setProfile(wv, p.name)
+                              p.cookieManager.setAcceptCookie(true)
+                              p.cookieManager.setAcceptThirdPartyCookies(wv, true)
+                          } catch (_: Throwable) {
+                              CookieManager.getInstance().setAcceptCookie(true)
+                              CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+                          }
+                      } else {
+                          CookieManager.getInstance().setAcceptCookie(true)
+                          CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+                      }
+                      wv.settings.apply {
+                          javaScriptEnabled = true
+                          domStorageEnabled = true
+                          databaseEnabled = true
+                          mediaPlaybackRequiresUserGesture = false
+                          loadWithOverviewMode = true
+                          useWideViewPort = true
+                          setSupportZoom(true)
+                          builtInZoomControls = true
+                          displayZoomControls = false
+                          textZoom = 82
+                          mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                          allowFileAccess = false
+                          allowContentAccess = false
+                          userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+                      }
+                      wv.setInitialScale(60)
+                      wv.setOnTouchListener { _, _ ->
+                          if (activeIndex != idx) {
+                              activeIndex = idx
+                              updateUi()
+                          }
+                          false
+                      }
+                      wv.webViewClient = object : WebViewClient() {
+                          override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                              val s = req.url.scheme?.lowercase()
+                              return s != "http" && s != "https"
+                          }
+                          override fun onPageFinished(view: WebView, url: String) {
+                              view.evaluateJavascript("(function(){if(document.getElementById('mkfit'))return;var st=document.createElement('style');st.id='mkfit';st.textContent='a[href*=\"play.google.com\"],a[href*=\"apps.apple.com\"]{display:none!important;}';(document.head||document.documentElement).appendChild(st);})();", null)
+                          }
+                      }
+                      wv.webChromeClient = object : WebChromeClient() {
+                          override fun onPermissionRequest(request: PermissionRequest) {
+                              val origin = request.origin
+                              val ok = origin != null && origin.scheme.equals("https", true)
+                              val res = request.resources.filter {
+                                  it == PermissionRequest.RESOURCE_AUDIO_CAPTURE || it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                              }.toTypedArray()
+                              runOnUiThread {
+                                  if (ok && res.isNotEmpty()) request.grant(res) else request.deny()
+                              }
+                          }
+                      }
+                      wv.loadUrl(loginUrl)
+                  }
+              }
+
+              private fun setupControls() {
+                  listOf(binding.btnLogin1, binding.btnLogin2, binding.btnLogin3, binding.btnLogin4).forEachIndexed { i, b ->
+                      b.setOnClickListener { activeIndex = i; updateUi(); webViews[i].loadUrl(loginUrl) }
+                  }
+                  listOf(binding.btnReload1, binding.btnReload2, binding.btnReload3, binding.btnReload4).forEachIndexed { i, b ->
+                      b.setOnClickListener { activeIndex = i; updateUi(); webViews[i].reload() }
+                  }
+                  binding.btnToggleGrid.setOnClickListener {
+                      isMaximized = !isMaximized
+                      binding.rowTop.visibility = if (!isMaximized || activeIndex < 2) View.VISIBLE else View.GONE
+                      binding.rowBottom.visibility = if (!isMaximized || activeIndex >= 2) View.VISIBLE else View.GONE
+                      containers.forEachIndexed { i, c -> c.visibility = if (!isMaximized || i == activeIndex) View.VISIBLE else View.GONE }
+                  }
+                  binding.urlHeaderTrigger.setOnClickListener {
+                      val input = EditText(this).apply { setText(webViews[activeIndex].url ?: loginUrl) }
+                      AlertDialog.Builder(this).setTitle("Open URL · Slot ${activeIndex + 1}").setView(input)
+                          .setPositiveButton("Open") { _, _ ->
+                              val raw = input.text.toString().trim()
+                              val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+                              if (Uri.parse(url).scheme in listOf("http", "https")) webViews[activeIndex].loadUrl(url)
+                          }.setNegativeButton("Cancel", null).show()
+                  }
+                  binding.btnAllCall.setOnClickListener {
+                      configureAudio(); micMuted = false; binding.btnMic.text = "Mic ON"
+                      webViews.forEach { callAction(it, true) }
+                      mainHandler.postDelayed({ webViews.forEach { callAction(it, true) } }, 350L)
+                      mainHandler.postDelayed({ webViews.forEach { callAction(it, true) } }, 800L)
+                      Toast.makeText(this, "All Call triggered on all 4 slots!", Toast.LENGTH_SHORT).show()
+                  }
+                  binding.btnPickUp.setOnClickListener { configureAudio(); callAction(webViews[activeIndex], true) }
+                  binding.btnEndActive.setOnClickListener { callAction(webViews[activeIndex], false) }
+                  binding.btnEndAll.setOnClickListener { webViews.forEach { callAction(it, false) } }
+                  binding.btnMic.setOnClickListener {
+                      micMuted = !micMuted
+                      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      am.mode = AudioManager.MODE_IN_COMMUNICATION
+                      am.isMicrophoneMute = micMuted
+                      binding.btnMic.text = if (micMuted) "Muted" else "Mic ON"
+                  }
+              }
+
+              private fun callAction(wv: WebView, pickup: Boolean) {
+                  val words = if (pickup) "['answer','accept','join call','join','pick up','audio call']" else "['leave call','end call','hang up','decline','leave']"
+                  wv.evaluateJavascript("(function(){var w=$words;var b=Array.from(document.querySelectorAll('button,[role=button]'));var t=b.find(function(x){if(x.disabled||x.offsetParent===null)return false;var s=((x.getAttribute('aria-label')||'')+' '+(x.innerText||'')).toLowerCase();return w.some(function(k){return s.indexOf(k)!==-1;});});if(t)t.click();})();", null)
+              }
+
+              private fun updateUi() {
+                  val dim = ContextCompat.getColor(this, R.color.border)
+                  containers.forEachIndexed { i, c -> c.setBackgroundColor(if (i == activeIndex) slotColors[i] else dim) }
+                  binding.btnEndActive.text = "End #${activeIndex + 1}"
+              }
+
+              override fun onDestroy() {
+                  mainHandler.removeCallbacksAndMessages(null)
+                  webViews.forEach { it.destroy() }
+                  super.onDestroy()
+              }
+          }
+          EOF
+          fi
+
+      - name: Build MK VIP MANIK BROWSER APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MK-VIP-MANIK-BROWSER-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
